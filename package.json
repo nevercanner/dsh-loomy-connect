@@ -25,11 +25,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gdrpzym/dsh-loomy-connect.git"
+    "url": "git+https://github.com/nevercanner/dsh-loomy-connect.git"
   },
-  "homepage": "https://github.com/gdrpzym/dsh-loomy-connect#readme",
+  "homepage": "https://github.com/nevercanner/dsh-loomy-connect#readme",
   "bugs": {
-    "url": "https://github.com/gdrpzym/dsh-loomy-connect/issues"
+    "url": "https://github.com/nevercanner/dsh-loomy-connect/issues"
   },
   "keywords": [
     "dsh-plugin",

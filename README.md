@@ -46,7 +46,7 @@
 从 GitHub 安装：
 
 ```sh
-dsh plugin --profile web add github:gdrpzym/dsh-loomy-connect
+dsh plugin --profile web add github:nevercanner/dsh-loomy-connect
 dsh web
 ```
 
@@ -135,3 +135,4 @@ Windows 2.0.2 不再写 `auth-session.json`。插件按只读方式解密 `sessi
 ## 致谢
 
 DSH provider 架构参考 [dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect)（MIT）。
+

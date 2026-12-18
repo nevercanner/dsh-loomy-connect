@@ -46,7 +46,7 @@ The plugin reads Loomy's on-disk sign-in session and model manifest read-only. N
 From GitHub:
 
 ```sh
-dsh plugin --profile web add github:gdrpzym/dsh-loomy-connect
+dsh plugin --profile web add github:nevercanner/dsh-loomy-connect
 dsh web
 ```
 
@@ -135,3 +135,4 @@ Architecture, gateway, and browser-card constraints are documented in [docs/inte
 ## Acknowledgments
 
 The DSH provider architecture follows [dsh-workbuddy-connect](https://github.com/corrinehu/dsh-workbuddy-connect) (MIT).
+
