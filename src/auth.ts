@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { extractLevelDbRecords, readLevelDbTexts } from './leveldb.ts'
 import { defaultLoomyLocalStorageDir } from './points.ts'
+import { loomyUserDataDir, readLoomySafeStorageCredential } from './safe-storage.ts'
 
 export const LOOMY_AUTH_FILE_ENV = 'LOOMY_AUTH_FILE'
 export const LOOMY_CONFIG_FILE_ENV = 'LOOMY_CONFIG_FILE'
@@ -21,6 +22,8 @@ export const LOOMY_AUTH_SESSION_KEY = 'loomy-auth-session'
 export interface LoomyCredential {
   session: string
   userId: string
+  /** Official gateway base URL; Loomy 2.0.2 stores it with the encrypted session. */
+  baseUrl?: string
   /** Already-masked phone number Loomy stores alongside the session, for display only. */
   maskedPhone?: string
 }
@@ -37,8 +40,9 @@ function configHome(): string { return join(homedir(), '.config') }
  */
 export function defaultLoomyAuthCandidates(): string[] {
   const appData = process.env.APPDATA
-  const candidates = [join(homedir(), 'Library', 'Application Support', 'loomy', 'auth-session.json')]
+  const candidates = [join(homedir(), '.loomy', 'auth-session.json')]
   if (appData !== undefined) candidates.push(join(appData, 'loomy', 'auth-session.json'))
+  candidates.push(join(homedir(), 'Library', 'Application Support', 'loomy', 'auth-session.json'))
   return candidates
 }
 
@@ -57,8 +61,9 @@ export function defaultLoomyAuthPath(): string {
  */
 export function defaultLoomyConfigCandidates(): string[] {
   const appData = process.env.APPDATA
-  const candidates = [join(configHome(), 'loomy-opencode', 'opencode.json')]
+  const candidates = [join(homedir(), '.loomy', 'loomy-opencode', 'opencode.json')]
   if (appData !== undefined) candidates.push(join(appData, 'loomy-opencode', 'opencode.json'))
+  candidates.push(join(configHome(), 'loomy-opencode', 'opencode.json'))
   return candidates
 }
 
@@ -151,7 +156,29 @@ export async function readLoomyCredential(authFile?: string): Promise<LoomyCrede
     // A present-but-unusable file is a misconfiguration worth reporting as such.
     if (override !== undefined) throw new Error(`Loomy sign-in file is not usable: ${path}`)
   }
-  // Windows never writes the sidecar file; fall back to the renderer's own copy.
+  // Windows 2.0.2 keeps the official gateway session in Electron safeStorage.
+  // Try that before the older renderer localStorage copy so the plugin uses the
+  // same credential and gateway the app itself uses.
+  const protectedSession = await readLoomySafeStorageCredential().catch(() => undefined)
+  if (protectedSession !== undefined) {
+    const accountPath = join(loomyUserDataDir(), 'cache', 'auth', 'profile.json')
+    const accountProfile = await readFile(accountPath, 'utf8')
+      .then(text => JSON.parse(text) as { identity?: { maskedPhone?: unknown }, account?: { userId?: unknown }, profile?: { headpic?: unknown } })
+      .catch(() => undefined)
+    const cachedUserId = typeof accountProfile?.account?.userId === 'string' && accountProfile.account.userId.trim() !== ''
+      ? accountProfile.account.userId.trim()
+      : undefined
+    const maskedPhone = typeof accountProfile?.identity?.maskedPhone === 'string' && accountProfile.identity.maskedPhone.trim() !== ''
+      ? accountProfile.identity.maskedPhone.trim()
+      : undefined
+    return {
+      session: protectedSession.session,
+      userId: protectedSession.userId ?? cachedUserId ?? 'loomy-desktop',
+      ...protectedSession.baseUrl === undefined ? {} : { baseUrl: protectedSession.baseUrl },
+      ...maskedPhone === undefined ? {} : { maskedPhone },
+    }
+  }
+  // Older Windows builds never wrote the sidecar file; fall back to the renderer's own copy.
   const stored = await readLoomySessionFromStorage()
   if (stored !== undefined) return stored
   throw new Error('Loomy is not signed in. Sign in through the Loomy desktop app first.')

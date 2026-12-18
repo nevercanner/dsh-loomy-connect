@@ -89,18 +89,19 @@
 
 ### 登录态来源：macOS 与 Windows 不同
 
-两个平台的落盘方式不一致，读取顺序为**先文件、后 localStorage**：
+`readLoomyCredential()` 的优先级是：**覆盖文件 → Windows 2.0.2 safeStorage → 旧版 localStorage**。
 
 | 平台 | 位置 |
 |---|---|
 | macOS | `~/Library/Application Support/loomy/auth-session.json` |
-| Windows | 无 sidecar 文件，session 存在渲染进程 localStorage 的 `loomy-auth-session` 键下（LevelDB） |
+| Windows 2.0.2 | `~/.loomy/Cache/official-models/session.enc`（Electron `v10` + AES-256-GCM），密钥来自 `~/.loomy/Local State` 的 `os_crypt.encrypted_key`，经 Windows DPAPI `CurrentUser` 解封；账号手机号来自 `~/.loomy/cache/auth/profile.json` 的 `identity.maskedPhone` |
+| 旧版 Windows | 无 sidecar 文件，session 存在渲染进程 localStorage 的 `loomy-auth-session` 键下（LevelDB） |
 
-Windows 上 `auth-session.json` 根本不存在，因此仅按平台拼文件路径必然 ENOENT、所有请求 502。`readLoomyCredential()` 的做法是：先按 `authFile` / `LOOMY_AUTH_FILE` / 探测到的默认路径读文件；读不到或解析不出有效 session 时，回落到 `readLoomySessionFromStorage()`，扫描 `Local Storage/leveldb` 的 `*.log` / `*.ldb`，按键 `loomy-auth-session` 取出全部记录，以 `loggedInAt` 取最新一条。
+Windows 2.0.2 的加密记录里同时含有 `session` 与账号网关 `baseUrl`，`LoomyUpstreamClient` 优先使用该 `baseUrl`，固定常量 `https://loomyad.xunfei.cn/api/v1` 仅作兼容回退。账号展示信息取自本地缓存，只保留已脱敏手机号。
 
-LevelDB 追加写会产生同一键的多条记录，故不能取首个命中。
+若覆盖文件不可解析，显式 `LOOMY_AUTH_FILE` 会报错；否则继续尝试上述自动来源。旧版 Windows 的 localStorage 回退仍扫描 `Local Storage/leveldb` 的 `*.log` / `*.ldb`，按键 `loomy-auth-session` 取出全部记录，以 `loggedInAt` 取最新一条；LevelDB 追加写会产生同一键的多条记录，故不能取首个命中。
 
-Windows 的记录里 `phone` 是完整手机号（另有 `maskedPhone` 字段），而 macOS 的 `phone` 本身就是脱敏值。`parseLoomyAuth()` 优先取 `maskedPhone`，并对不含 `*` 的 11 位号码自行脱敏，避免完整号码经状态端点进入浏览器。
+旧版 Windows 的记录里 `phone` 是完整手机号（另有 `maskedPhone` 字段），而 macOS 的 `phone` 本身就是脱敏值。`parseLoomyAuth()` 优先取 `maskedPhone`，并对不含 `*` 的 11 位号码自行脱敏，避免完整号码经状态端点进入浏览器。
 
 ## 浏览器端
 

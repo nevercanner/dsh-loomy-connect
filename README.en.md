@@ -71,7 +71,7 @@ Paths are auto-detected per platform, so configuration is normally unnecessary. 
 
 | Variable | Overrides |
 |---|---|
-| `LOOMY_AUTH_FILE` | Sign-in session `auth-session.json` path |
+| `LOOMY_AUTH_FILE` | Parsable sign-in override (legacy `auth-session.json`, or a 2.0.2 record carrying a session) |
 | `LOOMY_CONFIG_FILE` | Model manifest `opencode.json` path |
 | `LOOMY_LOCAL_STORAGE_DIR` | Credits cache `Local Storage/leveldb` directory |
 
@@ -81,7 +81,9 @@ Default paths are probed across macOS and Windows; the first existing path wins:
 
 | Platform | Sign-in session | Model manifest | Credits cache |
 |---|---|---|---|
-| Windows | `%APPDATA%/loomy/auth-session.json` | `%APPDATA%/loomy-opencode/opencode.json` | `%APPDATA%/loomy/Local Storage/leveldb` |
+| Windows (Loomy 2.0.2) | `~/.loomy/Cache/official-models/session.enc` (Electron safeStorage; the DPAPI-protected key is in `~/.loomy/Local State`) | `~/.loomy/loomy-opencode/opencode.json`, with the API taking precedence when reachable | `~/.loomy/Local Storage/leveldb` |
+
+Loomy 2.0.2 no longer writes `auth-session.json`. The plugin decrypts `session.enc` read-only and uses the signed-in account's `serviceUrl` as the chat gateway; account display information comes from the masked phone in `~/.loomy/cache/auth/profile.json`.
 
 ## Security model
 
@@ -101,7 +103,7 @@ Threat model: protects against other local processes and against web pages runni
 - The model list and its rates come from Loomy's API; when it is unreachable the plugin falls back to Loomy's generated config, and only then to a built-in snapshot.
 - Credits are read from Loomy's local cache — Loomy exposes no credits endpoint. When no cache exists the card omits credits rather than showing 0.
 - The model manifest is read at startup; restart DSH after Loomy adds or removes models.
-- If the sign-in path is not detected on Windows, set `LOOMY_AUTH_FILE` explicitly.
+- If automatic reading of `session.enc` fails on Windows, `LOOMY_AUTH_FILE` can point at an older-format override; a 2.0.2 override must carry both a valid session and its gateway address.
 
 ## Troubleshooting
 
@@ -110,8 +112,8 @@ Threat model: protects against other local processes and against web pages runni
 | Card never appears under Plugin configuration | Host half did not register the namespace; see item 4 in [docs/internals.en.md](docs/internals.en.md#browser-half) |
 | Plugin listed under Plugins but no card | Same as above — the Plugins tab reflects installed entries, not served namespaces |
 | `Cannot read properties of undefined (reading 'authFile')` at boot | Missing runtime `Config` export; see [docs/internals.en.md](docs/internals.en.md#cordis-config-schema) |
-| Card shows "not signed in" though Loomy is signed in | Session path not detected; set `LOOMY_AUTH_FILE` |
-| `502` on every chat request | Gateway could not read a valid session, usually a path detection problem |
+| Card shows "not signed in" though Loomy 2.0.2 is signed in | `session.enc` / `Local State` is missing, or DPAPI unprotection failed; check that the current Windows user can read Loomy's user directory |
+| `502` on every chat request | Gateway could not read a valid session, or the 2.0.2 account gateway differs from the cached `serviceUrl` |
 | Model list is stale | Restart DSH or trigger a settings change |
 | Credits empty | Loomy has not cached a summary yet, or `LOOMY_LOCAL_STORAGE_DIR` is wrong |
 

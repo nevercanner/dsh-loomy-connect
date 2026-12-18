@@ -7,6 +7,9 @@ node_modules/
 # Run `pnpm run build` (or install via git, which triggers `prepare`) after
 # editing src/, and commit the rebuilt output along with it.
 
+# Local probes are not part of the released plugin.
+_diag/
+
 # Machine-local pnpm config: registry mirror and the release-age exemptions that
 # this machine needs for the freshly published 0.1.5-rc.* packages. Not part of
 # the project.

@@ -135,6 +135,14 @@ export {
   readLoomySessionFromStorage,
   type LoomyCredential,
 } from './auth.ts'
+export {
+  createWindowsDpapi,
+  decryptLoomySafeStorage,
+  loomyUserDataDir,
+  readLoomySafeStorageCredential,
+  type DpapiProvider,
+  type SafeStorageCredential,
+} from './safe-storage.ts'
 export { LOOMY_API_BASE, LoomyUpstreamClient, prepareLoomyBody } from './upstream.ts'
 export { loopbackHost, loopbackOrigin } from './loopback.ts'
 export {

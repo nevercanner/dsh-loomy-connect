@@ -14,6 +14,8 @@ declare const LOOMY_AUTH_SESSION_KEY = "loomy-auth-session";
 interface LoomyCredential {
   session: string;
   userId: string;
+  /** Official gateway base URL; Loomy 2.0.2 stores it with the encrypted session. */
+  baseUrl?: string;
   /** Already-masked phone number Loomy stores alongside the session, for display only. */
   maskedPhone?: string;
 }
@@ -112,6 +114,23 @@ interface LoomyAdapter {
   invalidate(): void;
 }
 declare function createLoomyAdapter(catalog: LoomyCatalog, shim: LoomyShim): LoomyAdapter;
+//#endregion
+//#region src/safe-storage.d.ts
+type SafeStorageCredential = {
+  session: string;
+  baseUrl?: string;
+  userId?: string;
+};
+/** Minimal DPAPI shim, overridden in tests. */
+interface DpapiProvider {
+  unprotect(buffer: Buffer): Buffer | Promise<Buffer>;
+}
+declare function createWindowsDpapi(): DpapiProvider;
+/** Decrypt one `session.enc` buffer with the Windows `os_crypt` key. */
+declare function decryptLoomySafeStorage(payload: Buffer, key: Buffer, dpapi: DpapiProvider): Promise<SafeStorageCredential | undefined>;
+/** Resolve Loomy's Windows per-user data root. */
+declare function loomyUserDataDir(): string;
+declare function readLoomySafeStorageCredential(root?: string, dpapi?: DpapiProvider, keyOverride?: Buffer): Promise<SafeStorageCredential | undefined>;
 //#endregion
 //#region src/upstream.d.ts
 declare const LOOMY_API_BASE = "https://loomyad.xunfei.cn/api/v1";
@@ -314,4 +333,4 @@ interface ConfigShape {
 declare const LOOMY_SETTINGS_NS = "loomy";
 declare function apply(ctx: Context, config?: ConfigShape): void;
 //#endregion
-export { Config, ConfigShape, LOOMY_API_BASE, LOOMY_AUTH_SESSION_KEY, LOOMY_POINTS_KEY, LOOMY_PROVIDER, LOOMY_SETTINGS_NS, LOOMY_STATUS_PATH, type LoomyAdapter, type LoomyAuthFile, LoomyCatalog, type LoomyCredential, type LoomyModel, type LoomyPointsSummary, type LoomyShim, type LoomyShimOptions, type LoomyStatusRouteOptions, LoomyUpstreamClient, type LoomyWebPoints, type LoomyWebStatus, apply, createLoomyAdapter, createLoomyShim, defaultLoomyAuthPath, defaultLoomyConfigPath, defaultLoomyLocalStorageDir, extractLoomyAuthSessions, extractLoomyPoints, inject, loomyStatusHandler, loomyWebStatus, loopbackHost, loopbackOrigin, name, newestLoomyPoints, parseLoomyApiModels, parseLoomyAuth, parseLoomyModels, parseLoomyPointsRecord, prepareLoomyBody, readLoomyCredential, readLoomyPoints, readLoomySessionFromStorage, registerLoomyStatusRoute, resetLoomyPointsCache, resolveAuthFile };
+export { Config, ConfigShape, type DpapiProvider, LOOMY_API_BASE, LOOMY_AUTH_SESSION_KEY, LOOMY_POINTS_KEY, LOOMY_PROVIDER, LOOMY_SETTINGS_NS, LOOMY_STATUS_PATH, type LoomyAdapter, type LoomyAuthFile, LoomyCatalog, type LoomyCredential, type LoomyModel, type LoomyPointsSummary, type LoomyShim, type LoomyShimOptions, type LoomyStatusRouteOptions, LoomyUpstreamClient, type LoomyWebPoints, type LoomyWebStatus, type SafeStorageCredential, apply, createLoomyAdapter, createLoomyShim, createWindowsDpapi, decryptLoomySafeStorage, defaultLoomyAuthPath, defaultLoomyConfigPath, defaultLoomyLocalStorageDir, extractLoomyAuthSessions, extractLoomyPoints, inject, loomyStatusHandler, loomyUserDataDir, loomyWebStatus, loopbackHost, loopbackOrigin, name, newestLoomyPoints, parseLoomyApiModels, parseLoomyAuth, parseLoomyModels, parseLoomyPointsRecord, prepareLoomyBody, readLoomyCredential, readLoomyPoints, readLoomySafeStorageCredential, readLoomySessionFromStorage, registerLoomyStatusRoute, resetLoomyPointsCache, resolveAuthFile };

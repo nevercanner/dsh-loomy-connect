@@ -37,8 +37,9 @@ export const LOOMY_POINTS_KEY = 'loomy-points-summary'
  */
 export function defaultLoomyLocalStorageCandidates(): string[] {
   const appData = process.env.APPDATA
-  const candidates = [join(homedir(), 'Library', 'Application Support', 'loomy', 'Local Storage', 'leveldb')]
+  const candidates = [join(homedir(), '.loomy', 'Local Storage', 'leveldb')]
   if (appData !== undefined) candidates.push(join(appData, 'loomy', 'Local Storage', 'leveldb'))
+  candidates.push(join(homedir(), 'Library', 'Application Support', 'loomy', 'Local Storage', 'leveldb'))
   return candidates
 }
 

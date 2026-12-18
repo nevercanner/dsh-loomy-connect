@@ -71,7 +71,7 @@ dsh --profile web --dump-config     # 应出现 llm-loomy 条目
 
 | 变量 | 覆盖对象 |
 |---|---|
-| `LOOMY_AUTH_FILE` | 登录态 `auth-session.json` 路径 |
+| `LOOMY_AUTH_FILE` | 可解析的登录态覆盖文件（旧版 `auth-session.json` 或含 session 的 2.0.2 记录） |
 | `LOOMY_CONFIG_FILE` | 模型清单 `opencode.json` 路径 |
 | `LOOMY_LOCAL_STORAGE_DIR` | 积分缓存 `Local Storage/leveldb` 目录 |
 
@@ -81,7 +81,9 @@ dsh --profile web --dump-config     # 应出现 llm-loomy 条目
 
 | 平台 | 登录态 | 模型清单 | 积分缓存 |
 |---|---|---|---|
-| Windows | `%APPDATA%/loomy/auth-session.json` | `%APPDATA%/loomy-opencode/opencode.json` | `%APPDATA%/loomy/Local Storage/leveldb` |
+| Windows（Loomy 2.0.2） | `~/.loomy/Cache/official-models/session.enc`（Electron safeStorage，DPAPI 保护密钥在 `~/.loomy/Local State`） | `~/.loomy/loomy-opencode/opencode.json`，接口可用时以接口为准 | `~/.loomy/Local Storage/leveldb` |
+
+Windows 2.0.2 不再写 `auth-session.json`。插件按只读方式解密 `session.enc`，同时读取当前账号的 `serviceUrl` 作为对话网关；账号展示信息取自 `~/.loomy/cache/auth/profile.json` 的脱敏手机号。
 
 ## 安全边界
 
@@ -101,7 +103,7 @@ dsh --profile web --dump-config     # 应出现 llm-loomy 条目
 - 模型清单与倍率取自 Loomy 的接口；接口不可达时回落到 Loomy 生成的配置文件，两者都不可用时才使用内置快照。
 - 积分读自 Loomy 的本地缓存，Loomy 未公开积分接口；缓存不存在时卡片不显示积分，而非显示 0。
 - 模型清单在启动时读取，Loomy 侧增删模型后需重启 DSH 才会同步。
-- Windows 下若登录态路径未被探测到，需通过 `LOOMY_AUTH_FILE` 手动指定。
+- Windows 下若自动读取 `session.enc` 失败，可在旧版格式可控时通过 `LOOMY_AUTH_FILE` 手动指定；2.0.2 的可覆盖文件需包含有效的 session 与网关地址。
 
 ## 故障排查
 
@@ -110,8 +112,8 @@ dsh --profile web --dump-config     # 应出现 llm-loomy 条目
 | 「插件配置」下始终无卡片 | 宿主端未注册命名空间，见 [docs/internals.md](docs/internals.md#浏览器端) 第 4 项 |
 | 插件列表有条目但无卡片 | 同上——「插件」tab 反映已安装条目，非已提供命名空间 |
 | 启动时报 `Cannot read properties of undefined (reading 'authFile')` | 缺少运行时 `Config` 导出，见 [docs/internals.md](docs/internals.md#cordis-config-schema) |
-| Loomy 已登录，卡片显示未登录 | 登录态路径未探测到，设置 `LOOMY_AUTH_FILE` |
-| 每次对话请求均 `502` | 网关读不到有效 session，多为登录态路径问题 |
+| Loomy 2.0.2 已登录，卡片显示未登录 | `session.enc` / `Local State` 缺失或 DPAPI 解封失败；检查当前 Windows 用户是否能读取 Loomy 用户目录 |
+| 每次对话请求均 `502` | 网关读不到有效 session，或 2.0.2 账号网关与缓存中的 `serviceUrl` 不一致 |
 | 模型列表陈旧 | 重启 DSH 或触发一次配置变更 |
 | 积分为空 | Loomy 尚未缓存积分摘要，或 `LOOMY_LOCAL_STORAGE_DIR` 配置有误 |
 
